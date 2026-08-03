@@ -8,6 +8,7 @@ from openai import OpenAI
 API_KEY = os.getenv("OPENROUTER_API_KEY")
 BASE_URL = os.getenv("OPENROUTER_BASE_URL", default="https://openrouter.ai")
 
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("-p", required=True)
@@ -21,7 +22,7 @@ def main():
     chat = client.chat.completions.create(
         model="anthropic/claude-haiku-4.5",
         messages=[{"role": "user", "content": args.p}],
-        tool_choice="auto",
+        tool_choice="auto", 
         tools=[
             {
                 "type": "function",
@@ -144,15 +145,15 @@ def main():
 
     message = chat.choices[0].message
 
+    # Check if the LLM wants to execute a tool
     if message.tool_calls:
         tool_call = message.tool_calls[0]
         function_name = tool_call.function.name
-
         arguments = json.loads(tool_call.function.arguments)
 
+        # 1. Handle File Read Tool
         if function_name == "Read":
             file_path = arguments.get("file_path")
-
             try:
                 with open(file_path, "r", encoding="utf-8") as f:
                     content = f.read()
@@ -160,9 +161,37 @@ def main():
             except Exception as e:
                 print(f"Error reading file: {e}", file=sys.stderr)
                 sys.exit(1)
+                
+        # 2. Handle Python Execution Tool (Fixes Stage 2 when LLM opts to call Python for math)
+        elif function_name == "Execute_Python":
+            code = arguments.get("code")
+            try:
+                # Safely evaluate or execute code blocks to get the computed result
+                # If it's a simple statement, print its evaluation
+                import io
+                import contextlib
+                
+                f = io.StringIO()
+                with contextlib.redirect_stdout(f):
+                    try:
+                        # Try to evaluate as expression first (e.g. "10 + 6")
+                        res = eval(code)
+                        if res is not None:
+                            print(res)
+                    except SyntaxError:
+                        # Otherwise run as a full script statement
+                        exec(code)
+                
+                output = f.getvalue().strip()
+                print(output, end="")
+            except Exception as e:
+                print(f"Error executing python: {e}", file=sys.stderr)
+                sys.exit(1)
     else:
+        # Fallback for plain text responses
         if message.content is not None:
-            print(message.content)
+            print(message.content.strip(), end="")
 
-if __name__=="__main__":
+
+if __name__ == "__main__":
     main()
