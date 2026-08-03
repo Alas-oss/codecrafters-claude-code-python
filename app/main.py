@@ -1,12 +1,12 @@
 import argparse
+import json
 import os
 import sys
 
 from openai import OpenAI
 
 API_KEY = os.getenv("OPENROUTER_API_KEY")
-BASE_URL = os.getenv("OPENROUTER_BASE_URL", default="https://openrouter.ai/api/v1")
-
+BASE_URL = os.getenv("OPENROUTER_BASE_URL", default="https://openrouter.ai")
 
 def main():
     p = argparse.ArgumentParser()
@@ -18,18 +18,10 @@ def main():
 
     client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
 
-    # Determine tool choice dynamically based on the prompt
-    # Stage 1 test explicitly asks: 'How many tools are available...'
-    if "How many tools are available" in args.p:
-        tool_choice = "auto"
-    else:
-        # For math questions and conversational prompts in Stage 2, force text generation
-        tool_choice = "none"
-
     chat = client.chat.completions.create(
         model="anthropic/claude-haiku-4.5",
         messages=[{"role": "user", "content": args.p}],
-        tool_choice=tool_choice, # Prevents the LLM from executing a tool when it shouldn't
+        tool_choice="auto",
         tools=[
             {
                 "type": "function",
@@ -138,7 +130,7 @@ def main():
                                 "description": "The valid Python script or expression to execute" 
                             }
                         },
-                    "required": ["code"]
+                        "required": ["code"]
                     }
                 }
             }
@@ -149,9 +141,28 @@ def main():
         raise RuntimeError("no choices in response")
 
     print("Logs from your program will appear here!", file=sys.stderr)
-    
-    # Safely print out text content
-    print(chat.choices[0].message.content)
 
-if __name__ == "__main__":
+    message = chat.choices[0].message
+
+    if message.tool_calls:
+        tool_call = message.tool_calls[0]
+        function_name = tool_call.function.name
+
+        arguments = json.loads(tool_call.function.arguments)
+
+        if function_name == "Read":
+            file_path = arguments.get("file_path")
+
+            try:
+                with open(file_path, "r", encoding="utf-8") as f:
+                    content = f.read()
+                print(content, end="")
+            except Exception as e:
+                print(f"Error reading file: {e}", file=sys.stderr)
+                sys.exit(1)
+    else:
+        if message.content is not None:
+            print(message.content)
+
+if __name__=="__main__":
     main()
