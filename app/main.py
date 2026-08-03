@@ -19,178 +19,181 @@ def main():
 
     client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
 
-    chat = client.chat.completions.create(
-        model="anthropic/claude-haiku-4.5",
-        messages=[{"role": "user", "content": args.p}],
-        tool_choice="auto", 
-        tools=[
-            {
-                "type": "function",
-                "function": {
-                    "name": "Read",
-                    "description": "Read and return the contents of a file",
-                    "parameters": {
-                        "type": "object",
-                        "properties": {
-                            "file_path": {
-                                "type": "string",
-                                "description": "The path to the file to read"
-                            }
-                        },
-                        "required": ["file_path"]
-                    }
-                }
-            },
-            {
-                "type": "function",
-                "function": {
-                    "name": "Write",
-                    "description": "Create a new file or overwrite an existing file with specified content",
-                    "parameters": {
-                        "type": "object",
-                        "properties": {
-                            "file_path": {
-                                "type": "string", 
-                                "description": "The path where the file should be saved"
-                            },
-                            "content": {
-                                "type": "string", 
-                                "description": "The text content to write into the file" 
-                            }
-                        },
-                        "required": ["file_path", "content"]
-                    }
-                }
-            },
-            {
-                "type": "function",
-                "function": {
-                    "name": "List_Directory",
-                    "description": "List all files and folders inside a specific directory path",
-                    "parameters": {
-                        "type": "object",
-                        "properties": {
-                            "directory_path": {
-                                "type": "string", 
-                                "description": "The path of the directory to explore" 
-                            }
-                        },
-                        "required": ["directory_path"]
-                    }
-                }
-            },
-            {
-                "type": "function",
-                "function": {
-                    "name": "Web_Search",
-                    "description": "Query an external search engine to fetch current, real-time web results",
-                    "parameters": {
-                        "type": "object",
-                        "properties": {
-                            "query": {
-                                "type": "string", 
-                                "description": "The search keywords or question" 
-                            },
-                            "max_results": {
-                                "type": "integer", 
-                                "description": "The maximum number of search results to return", 
-                                "default": 5 
-                            }
-                        },
-                        "required": ["query"]
-                    }
-                }
-            },
-            {
-                "type": "function",
-                "function": {
-                    "name": "Fetch_Webpage",
-                    "description": "Download and extract the raw text content or HTML from a specific URL",
-                    "parameters": {
-                        "type": "object",
-                        "properties": {
-                            "url": {
-                                "type": "string", 
-                                "description": "The full URL of the webpage to fetch" 
-                            }
-                        },
-                        "required": ["url"]
-                    }
-                }
-            },
-            {
-                "type": "function",
-                "function": {
-                    "name": "Execute_Python",
-                    "description": "Run a snippet of Python code in a sandboxed environment and return stdout",
-                    "parameters": {
-                        "type": "object",
-                        "properties": {
-                            "code": {
-                                "type": "string", 
-                                "description": "The valid Python script or expression to execute" 
-                            }
-                        },
-                        "required": ["code"]
-                    }
-                }
-            }
-        ]
-    )
-
-    if not chat.choices or len(chat.choices) == 0:
-        raise RuntimeError("no choices in response")
+    messages = [{"role": "user", "content": args.p}]
 
     print("Logs from your program will appear here!", file=sys.stderr)
 
-    message = chat.choices[0].message
+    while True:
+        chat = client.chat.completions.create(
+            model="anthropic/claude-haiku-4.5",
+            messages=messages,
+            tool_choice="auto", 
+            tools=[
+                {
+                    "type": "function",
+                    "function": {
+                        "name": "Read",
+                        "description": "Read and return the contents of a file",
+                        "parameters": {
+                            "type": "object",
+                            "properties": {
+                                "file_path": {
+                                    "type": "string",
+                                    "description": "The path to the file to read"
+                                }
+                            },
+                            "required": ["file_path"]
+                        }
+                    }
+                },
+                {
+                    "type": "function",
+                    "function": {
+                        "name": "Write",
+                        "description": "Create a new file or overwrite an existing file with specified content",
+                        "parameters": {
+                            "type": "object",
+                            "properties": {
+                                "file_path": {
+                                    "type": "string", 
+                                    "description": "The path where the file should be saved"
+                                },
+                                "content": {
+                                    "type": "string", 
+                                    "description": "The text content to write into the file" 
+                                }
+                            },
+                            "required": ["file_path", "content"]
+                        }
+                    }
+                },
+                {
+                    "type": "function",
+                    "function": {
+                        "name": "List_Directory",
+                        "description": "List all files and folders inside a specific directory path",
+                        "parameters": {
+                            "type": "object",
+                            "properties": {
+                                "directory_path": {
+                                    "type": "string", 
+                                    "description": "The path of the directory to explore" 
+                                }
+                            },
+                            "required": ["directory_path"]
+                        }
+                    }
+                },
+                {
+                    "type": "function",
+                    "function": {
+                        "name": "Web_Search",
+                        "description": "Query an external search engine to fetch current, real-time web results",
+                        "parameters": {
+                            "type": "object",
+                            "properties": {
+                                "query": {
+                                    "type": "string", 
+                                    "description": "The search keywords or question" 
+                                },
+                                "max_results": {
+                                    "type": "integer", 
+                                    "description": "The maximum number of search results to return", 
+                                    "default": 5 
+                                }
+                            },
+                            "required": ["query"]
+                }
+                    }
+                },
+                {
+                    "type": "function",
+                    "function": {
+                        "name": "Fetch_Webpage",
+                        "description": "Download and extract the raw text content or HTML from a specific URL",
+                        "parameters": {
+                            "type": "object",
+                            "properties": {
+                                "url": {
+                                    "type": "string", 
+                                    "description": "The full URL of the webpage to fetch" 
+                                }
+                            },
+                            "required": ["url"]
+                        }
+                    }
+                },
+                {
+                    "type": "function",
+                    "function": {
+                        "name": "Execute_Python",
+                        "description": "Run a snippet of Python code in a sandboxed environment and return stdout",
+                        "parameters": {
+                            "type": "object",
+                            "properties": {
+                                "code": {
+                                    "type": "string", 
+                                    "description": "The valid Python script or expression to execute" 
+                                }
+                            },
+                            "required": ["code"]
+                        }
+                    }
+                }
+            ]
+        )
 
-    # Check if the LLM wants to execute a tool
-    if message.tool_calls:
-        tool_call = message.tool_calls[0]
-        function_name = tool_call.function.name
-        arguments = json.loads(tool_call.function.arguments)
+        if not chat.choices or len(chat.choices) == 0:
+            raise RuntimeError("no choices in response")
 
-        # 1. Handle File Read Tool
-        if function_name == "Read":
-            file_path = arguments.get("file_path")
-            try:
-                with open(file_path, "r", encoding="utf-8") as f:
-                    content = f.read()
-                print(content, end="")
-            except Exception as e:
-                print(f"Error reading file: {e}", file=sys.stderr)
-                sys.exit(1)
-                
-        # 2. Handle Python Execution Tool (Fixes Stage 2 when LLM opts to call Python for math)
-        elif function_name == "Execute_Python":
-            code = arguments.get("code")
-            try:
-                # Safely evaluate or execute code blocks to get the computed result
-                # If it's a simple statement, print its evaluation
-                import io
-                import contextlib
-                
-                f = io.StringIO()
-                with contextlib.redirect_stdout(f):
+        message = chat.choices[0].message
+        
+        messages.append(message)
+
+        if message.tool_calls:
+            for tool_call in message.tool_calls:
+                function_name = tool_call.function.name
+                arguments = json.loads(tool_call.function.arguments)
+                tool_result = ""
+
+                if function_name == "Read":
+                    file_path = arguments.get("file_path")
                     try:
-                        # Try to evaluate as expression first (e.g. "10 + 6")
-                        res = eval(code)
-                        if res is not None:
-                            print(res)
-                    except SyntaxError:
-                        # Otherwise run as a full script statement
-                        exec(code)
+                        with open(file_path, "r", encoding="utf-8") as f:
+                            tool_result = f.read()
+                    except Exception as e:
+                        tool_result = f"Error reading file: {e}"
                 
-                output = f.getvalue().strip()
-                print(output, end="")
-            except Exception as e:
-                print(f"Error executing python: {e}", file=sys.stderr)
-                sys.exit(1)
-    else:
-        # Fallback for plain text responses
-        if message.content is not None:
-            print(message.content.strip(), end="")
+                elif function_name == "Execute_Python":
+                    code = arguments.get("code")
+                    try:
+                        import io
+                        import contextlib
+                        f = io.StringIO()
+                        with contextlib.redirect_stdout(f):
+                            try:
+                                res = eval(code)
+                                if res is not None:
+                                    print(res)
+                            except SyntaxError:
+                                exec(code)
+                        tool_result = f.getvalue().strip()
+                    except Exception as e:
+                        tool_result = f"Error executing python: {e}"
+                
+                else:
+                    tool_result = f"Tool {function_name} execution logic not implemented yet."
+
+                messages.append({
+                    "role": "tool",
+                    "tool_call_id": tool_call.id,
+                    "name": function_name,
+                    "content": tool_result
+                })
+        else:
+            if message.content is not None:
+                print(message.content.strip(), end="")
+            break
 
 
 if __name__ == "__main__":
