@@ -163,7 +163,21 @@ def main():
                             tool_result = f.read()
                     except Exception as e:
                         tool_result = f"Error reading file: {e}"
-                
+
+                elif function_name == "Write":
+                    file_path = arguments.get("file_path")
+                    content = arguments.get("content")
+                    try:
+                        parent_dir = os.path.dirname(file_path)
+                        if parent_dir and not os.path.exists(parent_dir):
+                            os.makedirs(parent_dir, exist_ok=True)
+
+                        with open(file_path, "w", encoding="utf-8") as f:
+                            f.write(content)
+                        tool_result = "Success: file written successfully."
+                    except Exception as e:
+                        tool_result = f"Error writing file: {e}"
+
                 elif function_name == "Execute_Python":
                     code = arguments.get("code")
                     try:
